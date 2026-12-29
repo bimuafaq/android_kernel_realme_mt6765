@@ -496,7 +496,13 @@ void ksu_handle_fstat64_ret(unsigned long *fd, struct stat64 __user **statbuf_pt
 #endif
 
 static bool safe_mode_flag = false;
+static bool fastbootd_requested;
 #define VOLUME_PRESS_THRESHOLD_COUNT 3
+bool ksu_is_fastbootd_requested(void)
+{
+	return !READ_ONCE(ksu_boot_completed) && READ_ONCE(fastbootd_requested);
+}
+
 bool ksu_is_safe_mode()
 {
 	// don't need to check again, userspace may call multiple times
@@ -533,6 +539,8 @@ static void vol_detector_event(struct input_handle *handle, unsigned int type, u
 
 	if (code == KEY_VOLUMEUP) {
 		vol_up_cnt++;
+		if (vol_up_cnt >= VOLUME_PRESS_THRESHOLD_COUNT)
+			WRITE_ONCE(fastbootd_requested, true);
 		pr_info("KEY_VOLUMEUP press detected!\n");
 	}
 
